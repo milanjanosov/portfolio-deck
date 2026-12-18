@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portfolio — Milan Janosov</title>
+<style>
+  body { margin: 0; background: #0E0E0E; color: #fff; font-family: -apple-system, Helvetica, Arial, sans-serif; }
+  #pages { max-width: 1280px; margin: 0 auto; padding: 24px 12px; }
+  canvas { display: block; width: 100%; height: auto; margin: 0 0 18px; box-shadow: 0 0 0 1px #2a2a2a; }
+  #msg { text-align: center; padding: 48px 16px; color: #9C9C9C; font-size: 15px; }
+  #gate { text-align: center; padding: 72px 16px; }
+  #gate input { background: #1A1A1A; border: 1px solid #333; color: #fff; padding: 10px 14px; font-size: 16px; border-radius: 4px; width: 240px; }
+  #gate button { background: #E5197E; color: #fff; border: 0; padding: 10px 20px; font-size: 16px; border-radius: 4px; margin-left: 8px; cursor: pointer; }
+  #gate p.err { color: #E5197E; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div id="gate">
+  <p>This deck is password-protected.</p>
+  <input id="pwd" type="password" placeholder="Password" autofocus>
+  <button id="go">Open</button>
+  <p class="err" id="err"></p>
+</div>
+<div id="msg" style="display:none">Loading…</div>
+<div id="pages"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const gate = document.getElementById("gate");
+const msg = document.getElementById("msg");
+const err = document.getElementById("err");
+const pagesDiv = document.getElementById("pages");
+
+async function open(password) {
+  err.textContent = "";
+  const task = pdfjsLib.getDocument({ url: "milan-janosov-portfolio.pdf", password });
+  task.onPassword = () => {
+    msg.style.display = "none";
+    gate.style.display = "block";
+    err.textContent = "Wrong password — try again.";
+  };
+  gate.style.display = "none";
+  msg.style.display = "block";
+  let pdf;
+  try { pdf = await task.promise; }
+  catch (e) { return; }
+  msg.style.display = "none";
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    const scale = (1280 / vp.width) * dpr;
+    const v = page.getViewport({ scale });
+    const c = document.createElement("canvas");
+    c.width = v.width; c.height = v.height;
+    pagesDiv.appendChild(c);
+    await page.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+  }
+}
+
+document.getElementById("go").onclick = () => open(document.getElementById("pwd").value);
+document.getElementById("pwd").addEventListener("keydown", e => {
+  if (e.key === "Enter") open(e.target.value);
+});
+</script>
+</body>
+</html>
